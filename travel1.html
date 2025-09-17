@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Diary</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-image: url('diary.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      margin: 0;
+      padding: 0;
+      color: #333;
+    }
+    header {
+      text-align: center;
+      padding: 30px 20px;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(8px);
+      color: #fff;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 800px;
+      margin: 30px auto;
+      padding: 20px;
+      background-image: url('plane.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-color: rgba(255,255,255,0.85);
+      background-blend-mode: lighten;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    .section {
+      margin-bottom: 30px;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-top: 15px;
+    }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-family: inherit;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #5563DE;
+      outline: none;
+    }
+    button {
+      background: #5563DE;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      margin-top: 15px;
+    }
+    button:hover {
+      background: #4050bb;
+    }
+    h2 {
+      text-align: center;
+      font-weight: 600;
+      color: #5563DE;
+    }
+    #entries .entry {
+      background: #fdfdfd;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-left: 4px solid #5563DE;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .images img {
+      max-width: 120px;
+      max-height: 120px;
+      margin: 6px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>My Dream Travel Diary</h1>
+</header>
+
+<div class="container">
+  <div class="section">
+    <label for="langSelect">Select Language</label>
+    <select id="langSelect">
+      <option value="en">English</option>
+      <option value="hi">Hindi</option>
+      <option value="es">Spanish</option>
+    </select>
+
+    <label for="travellerName">Name of Traveller</label>
+    <input type="text" id="travellerName" placeholder="Enter your name">
+
+    <button id="createDiary">Create / Open Travel Diary</button>
+  </div>
+
+  <div class="section" id="countryForm" style="display:none;">
+    <label for="country">Country</label>
+    <input type="text" id="country" placeholder="Enter country name">
+
+    <label for="city">City / Place</label>
+    <input type="text" id="city" placeholder="Enter city or place">
+
+    <label for="notes">Notes / Story</label>
+    <textarea id="notes" rows="4" placeholder="Write about your travel experience"></textarea>
+
+    <label for="images">Upload Images</label>
+    <input type="file" id="images" multiple accept="image/*">
+
+    <button id="addCountry">Add Entry</button>
+  </div>
+
+  <div class="section">
+    <button id="clearDiary">Clear Diary</button>
+    <button id="exportJson">Export JSON</button>
+  </div>
+
+  <div class="section">
+    <h2>Your Entries</h2>
+    <div id="entries"></div>
+  </div>
+</div>
+
+<script>
+function $(id){ return document.getElementById(id); }
+
+let currentDiaryKey = null;
+
+function loadDiary(name, lang){
+  const key = `travelDiary::${lang}::${name}`;
+  currentDiaryKey = key;
+  const raw = localStorage.getItem(key);
+  if(raw) return JSON.parse(raw);
+  return { traveller:name, lang:lang, entries:[] };
+}
+
+function saveDiary(diary){
+  localStorage.setItem(currentDiaryKey, JSON.stringify(diary));
+}
+
+function renderDiary(diary){
+  const container = $('entries');
+  container.innerHTML = '';
+  if(diary.entries.length === 0){
+    container.textContent = 'No entries yet.';
+    return;
+  }
+  diary.entries.forEach(entry=>{
+    const div = document.createElement('div');
+    div.className = 'entry';
+    div.innerHTML = `<strong>${entry.country} - ${entry.city}</strong><br>${entry.text}<br>
+      <small>${new Date(entry.createdAt).toLocaleString()}</small>`;
+    if(entry.images && entry.images.length>0){
+      const imgDiv = document.createElement('div');
+      imgDiv.className = 'images';
+      entry.images.forEach(src=>{
+        const img = document.createElement('img');
+        img.src = src;
+        imgDiv.appendChild(img);
+      });
+      div.appendChild(imgDiv);
+    }
+    container.appendChild(div);
+  });
+}
+
+function show(id){ $(id).style.display='block'; }
+function hide(id){ $(id).style.display='none'; }
+
+$('createDiary').addEventListener('click', ()=>{
+  const name = $('travellerName').value.trim() || 'Guest';
+  const lang = $('langSelect').value;
+  const diary = loadDiary(name, lang);
+  saveDiary(diary);
+  renderDiary(diary);
+  show('countryForm');
+});
+
+$('addCountry').addEventListener('click', ()=>{
+  if(!currentDiaryKey){ alert('Open a diary first'); return; }
+  const country = $('country').value.trim();
+  const city = $('city').value.trim();
+  const text = $('notes').value.trim();
+  const imagesInput = $('images');
+  if(!country && !city && !text && imagesInput.files.length===0){
+    alert('Please fill in some details or upload an image');
+    return;
+  }
+  const diary = loadDiary($('travellerName').value.trim() || 'Guest', $('langSelect').value);
+  const newEntry = { country, city, text, images:[], createdAt:new Date().toISOString() };
+  diary.entries.push(newEntry);
+  if(imagesInput.files.length>0){
+    let count=imagesInput.files.length;
+    Array.from(imagesInput.files).forEach(file=>{
+      const reader = new FileReader();
+      reader.onload = e=>{
+        newEntry.images.push(e.target.result);
+        count--;
+        if(count===0){
+          saveDiary(diary);
+          renderDiary(diary);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  } else {
+    saveDiary(diary);
+    renderDiary(diary);
+  }
+  $('country').value='';
+  $('city').value='';
+  $('notes').value='';
+  imagesInput.value='';
+});
+
+$('clearDiary').addEventListener('click', ()=>{
+  if(!currentDiaryKey){ alert('Open a diary first'); return; }
+  if(confirm('Clear entire diary? This cannot be undone.')){
+    localStorage.removeItem(currentDiaryKey);
+    const name = $('travellerName').value.trim() || 'Guest';
+    const lang = $('langSelect').value;
+    const diary = loadDiary(name, lang);
+    renderDiary(diary);
+  }
+});
+
+$('exportJson').addEventListener('click', ()=>{
+  if(!currentDiaryKey){ alert('Open a diary first'); return; }
+  const raw = localStorage.getItem(currentDiaryKey);
+  if(!raw){ alert('No data to export'); return; }
+  const blob = new Blob([raw], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = currentDiaryKey.replace(/[:]/g,'_') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+(function firstTimeHint(){
+  const demoKey='travelDiary::en::Guest';
+  if(!localStorage.getItem(demoKey)){
+    const sample={ traveller:'Guest', lang:'en', entries:[ { country:'Italy', city:'Rome', text:'Visited the Colosseum and ate fantastic gelato.', images:[], createdAt:new Date().toISOString() } ] };
+    localStorage.setItem(demoKey, JSON.stringify(sample));
+  }
+})();
+</script>
+</body>
+</html>
